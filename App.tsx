@@ -64,7 +64,7 @@ function App() {
       >
         <View style={styles.header}>
           <Text style={[styles.title, isDarkMode && styles.titleDark]}>
-            📝 Todo List
+            📝 Todo List APP
           </Text>
           <Text style={[styles.counter, isDarkMode && styles.counterDark]}>
             {completedCount}/{todos.length} concluídas
