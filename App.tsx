@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   StyleSheet,
   Text,
@@ -10,8 +10,10 @@ import {
   useColorScheme,
   KeyboardAvoidingView,
   Platform,
+  Alert,
 } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 interface Todo {
   id: string;
@@ -23,9 +25,53 @@ function App() {
   const isDarkMode = useColorScheme() === 'dark';
   const [todos, setTodos] = useState<Todo[]>([]);
   const [inputText, setInputText] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
+
+  const STORAGE_KEY = '@TodoListApp:todos';
+
+  // Carregar todos do AsyncStorage ao iniciar o app
+  useEffect(() => {
+    loadTodos();
+  }, []);
+
+  // Carregar todos do AsyncStorage
+  const loadTodos = async () => {
+    try {
+      const storedTodos = await AsyncStorage.getItem(STORAGE_KEY);
+      if (storedTodos !== null) {
+        setTodos(JSON.parse(storedTodos));
+      }
+    } catch (error) {
+      console.error('Erro ao carregar todos:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Salvar todos no AsyncStorage sempre que a lista mudar
+  useEffect(() => {
+    const saveTodos = async () => {
+      try {
+        await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
+      } catch (error) {
+        console.error('Erro ao salvar todos:', error);
+      }
+    };
+
+    if (!isLoading) {
+      saveTodos();
+    }
+  }, [todos, isLoading, STORAGE_KEY]);
 
   const addTodo = () => {
-    if (inputText.trim() === '') return;
+    if (inputText.trim() === '') {
+      Alert.alert(
+        'Tarefa vazia!',
+        'Por favor, digite uma tarefa antes de adicionar.',
+        [{ text: 'OK' }],
+      );
+      return;
+    }
 
     const newTodo: Todo = {
       id: Date.now().toString(),
@@ -80,7 +126,11 @@ function App() {
             onChangeText={setInputText}
             onSubmitEditing={addTodo}
           />
-          <TouchableOpacity style={styles.addButton} onPress={addTodo}>
+          <TouchableOpacity
+            activeOpacity={1}
+            style={styles.addButton}
+            onPress={addTodo}
+          >
             <Text style={styles.addButtonText}>+</Text>
           </TouchableOpacity>
         </View>
@@ -99,6 +149,7 @@ function App() {
               ]}
             >
               <TouchableOpacity
+                activeOpacity={0.7}
                 style={styles.todoContent}
                 onPress={() => toggleTodo(item.id)}
               >
